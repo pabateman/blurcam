@@ -21,6 +21,12 @@ modprobe v4l2loopback exclusive_caps=1 card_label="Blured Virtual Camera" video_
 
 ## Installation
 
+### Discover webcamera label and devices
+
+```bash
+v4l2-ctl --list-devices
+```
+
 ### Config example
 
 ```json
