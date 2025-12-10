@@ -33,10 +33,10 @@ def load_config():
         with open(CONFIG_PATH, "r") as f:
             cfg = json.load(f)
     except FileNotFoundError:
-        log(f"Файл конфига {CONFIG_PATH} не найден, используем значения по умолчанию")
+        log(f"Config file {CONFIG_PATH} not found, using default values")
         return
     except Exception as e:
-        log(f"Не удалось прочитать {CONFIG_PATH}: {e}, используем значения по умолчанию")
+        log(f"Failed to read {CONFIG_PATH}: {e}, using default values")
         return
 
     for k in config.keys():
@@ -75,7 +75,7 @@ def find_device_by_label(label_substr):
         if not lbl:
             continue
         if label_substr_low in lbl.lower():
-            log(f"Поиск камеры: лейбл '{lbl}' подходит под '{label_substr}' → {dev}")
+            log(f"Camera search: label '{lbl}' matches '{label_substr}' → {dev}")
             return dev
     return None
 
@@ -93,15 +93,14 @@ def main():
     h = int(config["frame_height"])
     fps = int(config["fps"])
 
-    # Ищем физическую камеру по лейблу
     src_dev = find_device_by_label(source_label)
     if not src_dev:
-        log(f"Не удалось найти физическую камеру по метке '{source_label}'")
+        log(f"Failed to find physical camera with label '{source_label}'")
         sys.exit(1)
 
-    log(f"Физическая камера: {src_dev}")
-    log(f"Виртуальная камера: {virt_dev}")
-    log(f"Старт: {src_dev} -> {virt_dev} ({w}x{h}@{fps})")
+    log(f"Physical camera: {src_dev}")
+    log(f"Virtual camera: {virt_dev}")
+    log(f"Start: {src_dev} -> {virt_dev} ({w}x{h}@{fps})")
 
     cap = cv2.VideoCapture(src_dev)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, w)
@@ -128,14 +127,14 @@ def main():
     try:
         proc = subprocess.Popen(ffmpeg_cmd, stdin=subprocess.PIPE)
     except FileNotFoundError:
-        log("ffmpeg не найден. Установи ffmpeg.")
+        log("ffmpeg not found. Please install ffmpeg.")
         sys.exit(1)
 
     try:
         while True:
             ret, frame = cap.read()
             if not ret:
-                log("Камера перестала отдавать кадры")
+                log("Camera stopped providing frames")
                 break
 
             frame = cv2.resize(frame, (w, h), interpolation=cv2.INTER_AREA)
@@ -151,11 +150,9 @@ def main():
                 if mask_thr > 0.9:
                     mask_thr = 0.9
 
-                # Нормализация маски относительно порога
                 mask = (mask - mask_thr) / (1.0 - mask_thr)
                 mask = np.clip(mask, 0.0, 1.0)
 
-                # Опциональное сглаживание края
                 edge_k = int(config["edge_blur"])
                 if edge_k > 1:
                     if edge_k % 2 == 0:
@@ -174,12 +171,11 @@ def main():
             try:
                 proc.stdin.write(output.tobytes())
             except BrokenPipeError:
-                log("ffmpeg умер")
+                log("ffmpeg died")
                 break
 
     except KeyboardInterrupt:
-        log("Остановлено пользователем")
-
+        log("Stopped by user")
     finally:
       cap.release()
       if proc.stdin:
